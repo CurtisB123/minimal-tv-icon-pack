@@ -36,6 +36,12 @@ for style in ("solid","soft"):
         shutil.copyfile(target,src/"assets"/filename)
     shutil.copyfile(up/"LICENSE",src/"assets/UPSTREAM-LICENSE.txt")
     (src/"assets/ATTRIBUTION.txt").write_text("Icons by Mortisshadow/minimal-tv-icons. Compositions MIT; logos belong to respective owners.")
+    from PIL import ImageDraw
+    brand=Image.new("RGB",(640,360),"#101827")
+    d=ImageDraw.Draw(brand)
+    for x,y in ((210,85),(335,85),(210,195),(335,195)):
+        d.rounded_rectangle((x,y,x+95,y+80),radius=14,fill="#77B9EF")
+    brand.save(draw/"pack_brand.png")
     pkg="com.curtisb123.minimaltvicons."+style
     label="Minimal TV Icons "+style.title()
     (project/"settings.gradle").write_text("pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\nrootProject.name='MinimalTVIcons'\ninclude ':app'\n")
@@ -64,10 +70,11 @@ android {{
     (src/"AndroidManifest.xml").write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-<application android:label="{label}" android:icon="@drawable/{names[0]}" android:allowBackup="false">
+<application android:label="{label}" android:icon="@drawable/pack_brand" android:banner="@drawable/pack_brand" android:allowBackup="false">
 <provider android:name=".UpdateProvider" android:authorities="{pkg}.updates" android:exported="false" android:grantUriPermissions="true"/>
 <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
 <activity android:name=".PackActivity" android:exported="true">
