@@ -26,13 +26,17 @@
     "com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity"
   ],
   "implayer": [
-    "com.myiptvonline.implayer"
+    "com.myiptvonline.implayer",
+    "com.myiptvonline.implayer/com.myiptvonline.implayer.a",
+    "com.myiptvonline.implayer/.a"
   ],
   "tizentube": [
-    "io.gh.reisxd.tizentube.cobalt"
+    "io.gh.reisxd.tizentube.cobalt",
+    "io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity"
   ],
   "tizentubecobalt": [
-    "io.gh.reisxd.tizentube.cobalt"
+    "io.gh.reisxd.tizentube.cobalt",
+    "io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity"
   ],
   "chrome": [
     "com.android.chrome"
@@ -144,51 +148,92 @@
     "com.tailscale.ipn"
   ],
   "monet": [
-    "com.klevico.monet"
+    "com.klevico.monet",
+    "com.klevico.monet/com.klevico.monet.HomeActivity",
+    "com.klevico.monet/.HomeActivity"
   ],
   "projectivy": [
     "com.spocky.projengmenu"
   ],
   "nuvioarc": [
-    "com.nuvio.tv.test"
+    "com.nuvio.tv.test",
+    "com.nuvio.tv.test/com.nuvio.tv.launcher.AppIconWhite"
   ],
   "nuvio": [
-    "com.nuvio.tv.test"
+    "com.nuvio.tv.test",
+    "com.nuvio.tv.test/com.nuvio.tv.launcher.AppIconWhite"
   ],
   "overflight": [
-    "tv.projectivy.plugin.wallpaperprovider.overflight"
+    "tv.projectivy.plugin.wallpaperprovider.overflight",
+    "tv.projectivy.plugin.wallpaperprovider.overflight/tv.projectivy.plugin.wallpaperprovider.overflight.SettingsActivity",
+    "tv.projectivy.plugin.wallpaperprovider.overflight/.SettingsActivity"
   ],
   "projectivywallpaperoverflight": [
-    "tv.projectivy.plugin.wallpaperprovider.overflight"
+    "tv.projectivy.plugin.wallpaperprovider.overflight",
+    "tv.projectivy.plugin.wallpaperprovider.overflight/tv.projectivy.plugin.wallpaperprovider.overflight.SettingsActivity",
+    "tv.projectivy.plugin.wallpaperprovider.overflight/.SettingsActivity"
   ],
   "screensavermanager": [
-    "com.wolf.arlscr"
+    "com.wolf.arlscr",
+    "com.wolf.arlscr/com.wolf.arlscr.MainActivity",
+    "com.wolf.arlscr/.MainActivity"
   ],
   "sofadrop": [
-    "com.rfmarcos.sofadrop"
+    "com.rfmarcos.sofadrop",
+    "com.rfmarcos.sofadrop/com.rfmarcos.sofadrop.SettingsActivity",
+    "com.rfmarcos.sofadrop/.SettingsActivity"
   ],
   "unifiprotect": [
-    "com.ubnt.unifi.protect"
+    "com.ubnt.unifi.protect",
+    "com.ubnt.unifi.protect/com.ubnt.sections.splash.AuthenticationActivity"
   ],
   "windscribe": [
-    "com.windscribe.vpn"
+    "com.windscribe.vpn",
+    "com.windscribe.vpn/com.windscribe.tv.splash.SplashActivity"
   ],
   "xtraplus": [
-    "com.github.razenfr.xtratv"
+    "com.github.razenfr.xtratv",
+    "com.github.razenfr.xtratv/com.github.andreyasadchy.xtra.ui.main.MainActivity"
   ],
   "xtra": [
-    "com.github.razenfr.xtratv"
+    "com.github.razenfr.xtratv",
+    "com.github.razenfr.xtratv/com.github.andreyasadchy.xtra.ui.main.MainActivity"
   ],
   "aerialviews": [
-    "com.neilturner.aerialviews"
+    "com.neilturner.aerialviews",
+    "com.neilturner.aerialviews/com.neilturner.aerialviews.ui.MainActivity",
+    "com.neilturner.aerialviews/.ui.MainActivity"
   ],
   "filemanager": [
-    "com.alphainventor.filemanager"
+    "com.alphainventor.filemanager",
+    "com.alphainventor.filemanager/com.alphainventor.filemanager.activity.MainActivity",
+    "com.alphainventor.filemanager/.activity.MainActivity"
   ],
   "filemanagerplus": [
-    "com.alphainventor.filemanager"
+    "com.alphainventor.filemanager",
+    "com.alphainventor.filemanager/com.alphainventor.filemanager.activity.MainActivity",
+    "com.alphainventor.filemanager/.activity.MainActivity"
   ],
   "at4k": [
-    "com.overdevs.at4k"
+    "com.overdevs.at4k",
+    "com.overdevs.at4k/com.overdevs.at4k.MainActivity",
+    "com.overdevs.at4k/.MainActivity"
+  ],
+  "googleplay": [
+    "com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity"
+  ],
+  "googleplaystore": [
+    "com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity"
+  ],
+  "playstore": [
+    "com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity"
+  ],
+  "settings": [
+    "com.android.tv.settings/com.android.tv.settings.MainSettings",
+    "com.android.tv.settings/.MainSettings"
+  ],
+  "androidtvsettings": [
+    "com.android.tv.settings/com.android.tv.settings.MainSettings",
+    "com.android.tv.settings/.MainSettings"
   ]
 }
