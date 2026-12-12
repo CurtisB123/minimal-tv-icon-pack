@@ -25,8 +25,10 @@ public class PackActivity extends Activity {
   install=new Button(this); install.setText("Download and install update"); install.setEnabled(false); layout.addView(install);
   check.setOnClickListener(v->checkNow());
   install.setOnClickListener(v->downloadUpdate());
-  setContentView(layout); check.requestFocus(); UpdateJob.schedule(this); checkNow();
-  if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},72);
+  setContentView(layout); check.requestFocus();
+  try { UpdateJob.schedule(this); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Background scheduling unavailable",e); }
+  checkNow();
+  if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED) { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},72); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Notification permission unavailable",e); } }
  }
  private String versionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "unknown";}}
  static int installed(Context c)throws Exception{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
