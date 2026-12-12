@@ -16,6 +16,9 @@ public class PackActivity extends Activity {
  private Button scan, export;
  private TextView bannerStatus;
  private File bannerZip;
+ private volatile ServerSocket exportServer;
+ private volatile Socket exportClient;
+ private TextView networkStatus;
  private final String api="https://api.github.com/repos/CurtisB123/minimal-tv-icon-pack/releases/latest";
  private final String asset="minimal-tv-icons-PACK_STYLE.apk";
  @Override public void onCreate(Bundle state) {
@@ -40,12 +43,67 @@ public class PackActivity extends Activity {
    Uri uri=Uri.parse("content://"+getPackageName()+".updates/native-tv-banners.zip");
    i.putExtra(Intent.EXTRA_STREAM,uri);i.setClipData(ClipData.newRawUri("4K banners",uri));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"Export original banners"));
   }catch(ActivityNotFoundException ex){bannerStatus.setText("No document picker or sharing app installed.");}}});
+  networkStatus=new TextView(this);layout.addView(networkStatus);
+  Button network=new Button(this);network.setText("Download ZIP over local network");layout.addView(network);
+  network.setOnClickListener(v->startNetworkExport());
+  Button stop=new Button(this);stop.setText("Stop network download");layout.addView(stop);stop.setOnClickListener(v->{stopNetworkExport();networkStatus.setText("Network download stopped.");});
+  bannerZip=new File(getCacheDir(),"native-tv-banners.zip");export.setEnabled(bannerZip.isFile());
   ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll); check.requestFocus();
   try { UpdateJob.schedule(this); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Background scheduling unavailable",e); }
   checkNow();
   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED) { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},72); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Notification permission unavailable",e); } }
  }
+ private synchronized void stopNetworkExport(){
+  try{if(exportServer!=null)exportServer.close();}catch(IOException ignored){}
+  try{if(exportClient!=null)exportClient.close();}catch(IOException ignored){}
+ }
+ @Override protected void onStop(){stopNetworkExport();super.onStop();}
+ private void startNetworkExport(){
+  if(bannerZip==null||!bannerZip.isFile()){networkStatus.setText("Scan installed TV apps first.");return;}
+  stopNetworkExport();
+  final File file=bannerZip;
+  try{
+   InetAddress address=null;
+   java.util.Enumeration<NetworkInterface> interfaces=NetworkInterface.getNetworkInterfaces();
+   while(interfaces.hasMoreElements()&&address==null){
+    NetworkInterface n=interfaces.nextElement();if(!n.isUp()||n.isLoopback())continue;
+    java.util.Enumeration<InetAddress> addresses=n.getInetAddresses();
+    while(addresses.hasMoreElements()){InetAddress ip=addresses.nextElement();if(ip instanceof Inet4Address&&ip.isSiteLocalAddress()){address=ip;break;}}
+   }
+   if(address==null)throw new IOException("No private IPv4 network address found");
+   final ServerSocket server=new ServerSocket();server.bind(new InetSocketAddress(address,0));server.setSoTimeout(1000);exportServer=server;
+   final String path="/"+java.util.UUID.randomUUID().toString()+"/native-tv-banners.zip";
+   networkStatus.setText("On your PC or phone open: http://"+address.getHostAddress()+":"+server.getLocalPort()+path+" (5 minutes; keep this screen open)");
+   new Thread(()->{
+    long deadline=android.os.SystemClock.elapsedRealtime()+300000;
+    boolean sent=false;
+    try{
+     while(!server.isClosed()&&android.os.SystemClock.elapsedRealtime()<deadline&&!sent){
+      Socket accepted;try{accepted=server.accept();}catch(SocketTimeoutException e){continue;}
+      try(Socket client=accepted){
+       exportClient=client;client.setSoTimeout(3000);
+       InputStream in=client.getInputStream();ByteArrayOutputStream header=new ByteArrayOutputStream();
+       int ch;while(header.size()<4096&&(ch=in.read())!=-1&&ch!=10)header.write(ch);
+       String request=header.toString("US-ASCII").trim();
+       OutputStream out=client.getOutputStream();
+       if(!request.equals("GET "+path+" HTTP/1.1")&&!request.equals("GET "+path+" HTTP/1.0")){
+        out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));continue;
+       }
+       try(FileInputStream data=new FileInputStream(file)){
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=native-tv-banners.zip\r\nContent-Length: "+file.length()+"\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n").getBytes("US-ASCII"));
+        byte[] buf=new byte[65536];int count;while((count=data.read(buf))!=-1&&android.os.SystemClock.elapsedRealtime()<deadline)out.write(buf,0,count);
+        out.flush();sent=count==-1;
+       }
+      }catch(IOException ignored){}finally{exportClient=null;}
+     }
+    }catch(IOException ignored){}finally{try{server.close();}catch(IOException ignored){}}
+    final boolean success=sent;
+    runOnUiThread(()->{if(exportServer==server)networkStatus.setText(success?"ZIP transferred. Network download closed.":"Network download expired or stopped.");});
+   }).start();
+  }catch(Exception e){networkStatus.setText("Network download unavailable: "+e.getMessage());}
+ }
  private void scanBanners(){
+  stopNetworkExport();
   scan.setEnabled(false);export.setEnabled(false);
   new Thread(()->{try{
    bannerZip=new NativeBanners(this).scan(s->runOnUiThread(()->bannerStatus.setText(s)));
@@ -68,7 +126,7 @@ public class PackActivity extends Activity {
  static JSONObject latest()throws Exception{
   HttpURLConnection conn=(HttpURLConnection)new URL("https://api.github.com/repos/CurtisB123/minimal-tv-icon-pack/releases/latest").openConnection();
   conn.setConnectTimeout(15000); conn.setReadTimeout(15000); conn.setRequestProperty("Accept","application/vnd.github+json");
-  try{if(conn.getResponseCode()!=200)throw new IOException("No published release or GitHub unavailable");
+  try{int http=conn.getResponseCode();if(http!=200)throw new IOException("GitHub update check: HTTP "+http+(http==403||http==429?" (possible rate limit)":""));
    try(InputStream in=conn.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}
   }finally{conn.disconnect();}
  }
