@@ -14,8 +14,25 @@ friendly={
 "com.alphainventor.filemanager":"file_manager","com.github.razenfr.xtratv":"xtraplus",
 "com.klevico.monet":"monet","com.myiptvonline.implayer":"implayer",
 "com.nuvio.tv.test":"nuvio_arc","com.windscribe.vpn":"windscribe","com.wolf.arlscr":"screensaver_manager"}
+def norm(s): return re.sub("[^a-z0-9]","",s.lower())
+extensions={".png",".webp",".jpg",".jpeg"}
+updir=up/"icons/solid/3840x2160"
+upstream={norm(p.stem):p for p in sorted(updir.iterdir()) if p.suffix.lower() in extensions}
+if not upstream: raise ValueError("Missing upstream 4K artwork")
+custom={norm(p.stem):p for p in sorted(Path("custom-icons/solid").glob("*")) if p.suffix.lower() in extensions}
+selected={**upstream,**custom}
+candidates={
+"com.android.tv.settings":["settings","androidtvsettings"],
+"com.android.vending":["googleplaystore","googleplay","playstore"],
+"io.gh.reisxd.tizentube.cobalt":["tizentube","youtube"],
+"com.nuvio.tv.test":["nuvioarc","nuvio"],
+"com.alphainventor.filemanager":["filemanagerplus","filemanager"],
+"com.github.razenfr.xtratv":["xtraplus","xtra"],
+"tv.projectivy.plugin.wallpaperprovider.overflight":["overflight","projectivywallpaperoverflight"],
+}
+coverage=[]
 if archive.is_file():
-    dest=Path("custom-icons/solid");dest.mkdir(parents=True,exist_ok=True)
+    dest=Path("native-fallback");dest.mkdir(exist_ok=True)
     with zipfile.ZipFile(archive) as z:
         exported=json.loads(z.read("mappings.json"))
         if not exported: raise ValueError("Empty native mapping")
@@ -25,19 +42,32 @@ if archive.is_file():
             if not re.fullmatch("[a-z0-9_]+",key) or not aliases: raise ValueError("Invalid export key")
             pkg=aliases[0].split("/")[0]
             name=friendly.get(pkg,key)
-            if (dest/(name+".webp")).exists(): name=key
-            info=z.getinfo("banners/"+key+".png")
-            if info.file_size>50_000_000: raise ValueError("Oversized banner")
-            with Image.open(io.BytesIO(z.read(info))) as im:
-                if im.size!=(3840,2160): raise ValueError("Invalid native banner dimensions")
-                im.convert("RGBA").save(dest/(name+".webp"),lossless=True,method=4)
+            keys=list(dict.fromkeys([norm(name)]+candidates.get(pkg,[])))
+            match=next((k for k in keys if k in custom),None)
+            source="custom"
+            if match is None:
+                match=next((k for k in keys if k in upstream),None)
+                source="upstream"
+            if match is None:
+                match=norm(name)
+                if match in selected: match=norm(key)
+                info=z.getinfo("banners/"+key+".png")
+                if info.file_size>50_000_000: raise ValueError("Oversized banner")
+                with Image.open(io.BytesIO(z.read(info))) as im:
+                    if im.size!=(3840,2160): raise ValueError("Invalid native banner dimensions")
+                    path=dest/(name+".webp")
+                    im.convert("RGBA").save(path,lossless=True,method=4)
+                selected[match]=path
+                source="native fallback"
             expanded=list(aliases)
             for alias in aliases:
                 if "/" in alias:
                     p,activity=alias.split("/",1)
                     if activity.startswith(p+"."): expanded.append(p+"/."+activity[len(p)+1:])
-            mapping[re.sub("[^a-z0-9]","",name)]=list(dict.fromkeys(expanded))
-    print("Imported",len(exported),"native 4K banners")
+            mapping[match]=list(dict.fromkeys(mapping.get(match,[])+expanded))
+            coverage.append({"package":pkg,"artwork":selected[match].name,"source":source})
+    print(json.dumps(coverage,indent=2))
+Path("artwork-report.json").write_text(json.dumps(coverage,indent=2))
 for style in ("solid",):
     project=Path("generated")/style
     src=project/"app/src/main"
@@ -47,7 +77,7 @@ for style in ("solid",):
     (src/"assets").mkdir(parents=True,exist_ok=True)
     filters=E.Element("resources"); catalog=E.Element("resources")
     custom=Path("custom-icons")/style
-    files=sorted(custom.glob("*.webp"))
+    files=[selected[k] for k in sorted(selected)]
     # Native banner scanner can run without bundled artwork.
     used=set(); names=[]
     for p in files:
@@ -71,7 +101,8 @@ for style in ("solid",):
         target=src/"res/xml"/filename
         E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
         shutil.copyfile(target,src/"assets"/filename)
-    (src/"assets/ATTRIBUTION.txt").write_text("Original Android TV banners extracted from installed apps. Logos belong to their respective owners. Unofficial icon pack.")
+    shutil.copyfile(up/"LICENSE",src/"assets/UPSTREAM-LICENSE.txt")
+    (src/"assets/ATTRIBUTION.txt").write_text("Artwork from Mortisshadow/minimal-tv-icons; custom overrides and original Android TV banner fallbacks. Logos belong to their respective owners.")
     from PIL import ImageDraw
     brand=Image.new("RGB",(640,360),"#101827")
     d=ImageDraw.Draw(brand)
