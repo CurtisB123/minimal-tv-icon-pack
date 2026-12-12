@@ -63,20 +63,22 @@ android {{
 """)
     (src/"AndroidManifest.xml").write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <application android:label="{label}" android:icon="@drawable/{names[0]}" android:allowBackup="false">
+<provider android:name=".UpdateProvider" android:authorities="{pkg}.updates" android:exported="false" android:grantUriPermissions="true"/>
+<service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
 <activity android:name=".PackActivity" android:exported="true">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 <intent-filter><action android:name="com.spocky.projengmenu.icons.ACTION_PICK_ICON"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 <intent-filter><action android:name="org.adw.launcher.THEMES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
 </activity></application></manifest>""")
     java=src/"java"/Path(*pkg.split("."))
     java.mkdir(parents=True,exist_ok=True)
-    (java/"PackActivity.java").write_text(f"""package {pkg};
-public class PackActivity extends android.app.Activity {{
- @Override public void onCreate(android.os.Bundle state) {{
- super.onCreate(state);
- android.widget.TextView text=new android.widget.TextView(this);
- text.setText("Select {label} in Monet or Projectivy settings.");
- setContentView(text);
- }}
-}}""")
+    for template in Path("templates").glob("*.java"):
+        content=template.read_text().replace("PACK_PACKAGE",pkg).replace("PACK_STYLE",style).replace("PACK_COUNT",str(len(files)))
+        (java/template.name).write_text(content)
     print(style,len(files),"icons,",len(used),"mapped activities")
