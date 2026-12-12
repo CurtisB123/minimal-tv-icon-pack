@@ -21,8 +21,11 @@ jobs:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
-      - name: Set release tag
-        run: echo "TAG=android-4k-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+      - name: Retrieve upstream 4K artwork
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/Mortisshadow/minimal-tv-icons.git upstream
+          git -C upstream sparse-checkout set icons/solid/3840x2160
+          echo "TAG=icons-$(git -C upstream rev-parse --short=12 HEAD)-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
       - name: Check release
         id: check
         run: |
@@ -76,6 +79,7 @@ jobs:
           name: minimal-tv-icons
           path: |
             dist/*.apk
+            artwork-report.json
       - name: Publish signed release
         if: steps.check.outputs.build == 'true' && env.KEYSTORE_BASE64 != ''
-        run: gh release create "$TAG" dist/*.apk --title "Minimal TV Icons $GITHUB_RUN_NUMBER" --notes "Android TV Icons 4K. On-device native banner scanner and ZIP exporter; launcher integration is experimental."
+        run: gh release create "$TAG" dist/*.apk artwork-report.json --title "Minimal TV Icons $GITHUB_RUN_NUMBER" --notes "Android TV Icons 4K. Upstream artwork by Mortisshadow, custom overrides and original Android fallback banners. See artwork-report.json for coverage."
