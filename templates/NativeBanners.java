@@ -17,7 +17,7 @@ public final class NativeBanners {
  public NativeBanners(Context c){context=c.getApplicationContext();pm=context.getPackageManager();cache=new File(context.getFilesDir(),"native-banners");cache.mkdirs();}
  public File scan(Progress progress)throws Exception{
   Intent intent=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-  List<ResolveInfo> apps=pm.queryIntentActivities(intent,0);
+  List<ResolveInfo> apps=new ArrayList<>(pm.queryIntentActivities(intent,0));
   // Include system/settings and other apps that expose a regular launcher activity.
   apps.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
   Set<String> seen=new HashSet<>(), live=new HashSet<>();
