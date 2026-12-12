@@ -148,5 +148,47 @@
   ],
   "projectivy": [
     "com.spocky.projengmenu"
+  ],
+  "nuvioarc": [
+    "com.nuvio.tv.test"
+  ],
+  "nuvio": [
+    "com.nuvio.tv.test"
+  ],
+  "overflight": [
+    "tv.projectivy.plugin.wallpaperprovider.overflight"
+  ],
+  "projectivywallpaperoverflight": [
+    "tv.projectivy.plugin.wallpaperprovider.overflight"
+  ],
+  "screensavermanager": [
+    "com.wolf.arlscr"
+  ],
+  "sofadrop": [
+    "com.rfmarcos.sofadrop"
+  ],
+  "unifiprotect": [
+    "com.ubnt.unifi.protect"
+  ],
+  "windscribe": [
+    "com.windscribe.vpn"
+  ],
+  "xtraplus": [
+    "com.github.razenfr.xtratv"
+  ],
+  "xtra": [
+    "com.github.razenfr.xtratv"
+  ],
+  "aerialviews": [
+    "com.neilturner.aerialviews"
+  ],
+  "filemanager": [
+    "com.alphainventor.filemanager"
+  ],
+  "filemanagerplus": [
+    "com.alphainventor.filemanager"
+  ],
+  "at4k": [
+    "com.overdevs.at4k"
   ]
 }
