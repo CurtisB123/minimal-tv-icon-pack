@@ -14,7 +14,7 @@ for style in ("solid",):
     filters=E.Element("resources"); catalog=E.Element("resources")
     custom=Path("custom-icons")/style
     files=sorted(custom.glob("*.webp"))
-    if not files: raise ValueError("No Android artwork")
+    # Native banner scanner can run without bundled artwork.
     used=set(); names=[]
     for p in files:
         key=re.sub("[^a-z0-9]","",p.stem.lower())
@@ -76,6 +76,10 @@ android {{
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<queries>
+<intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent>
+<intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+</queries>
 <application android:label="{label}" android:icon="@drawable/pack_brand" android:banner="@drawable/pack_brand" android:allowBackup="false">
 <provider android:name=".UpdateProvider" android:authorities="{pkg}.updates" android:exported="false" android:grantUriPermissions="true"/>
 <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
