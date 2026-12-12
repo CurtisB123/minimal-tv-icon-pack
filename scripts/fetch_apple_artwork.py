@@ -1,11 +1,12 @@
 """Retrieve public tvOS listing artwork, accepting only genuine landscape images.
-No square iOS icons, screenshots, placeholders or synthetic upscaling.
+Square images are excluded; screenshots and placeholders require visual review. No synthetic upscaling.
 Usage: python scripts/fetch_apple_artwork.py [--download]
 """
 import json, re, sys, io, html
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
+from html.parser import HTMLParser
 from PIL import Image
 
 APPS = {
@@ -31,6 +32,23 @@ def candidates(obj):
     elif isinstance(obj,list):
         for v in obj: yield from candidates(v)
 
+class Images(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls=set()
+    def handle_starttag(self, tag, attrs):
+        if tag not in ("img","source","meta","link"): return
+        for k,v in attrs:
+            if k in ("src","srcset","content","href","data-src","data-srcset") and v:
+                self.urls.update(re.findall(r'https://[^\s,"<>]+\.mzstatic\.com/[^\s,"<>]+',v))
+
+def direct_urls(page):
+    decoded=html.unescape(page).replace(r"\/","/").replace(r"\u002F","/").replace(r"\u002f","/").replace(r"\u0026","&").replace(r'\"','"')
+    parser=Images()
+    parser.feed(page)
+    urls=parser.urls | set(re.findall(r'https://[a-zA-Z0-9.-]+\.mzstatic\.com/[^\s"<>\\,]+',decoded))
+    return sorted(u.rstrip(");]") for u in urls)
+
 out=Path("apple-artwork-preview")
 out.mkdir(exist_ok=True)
 report={}
@@ -42,8 +60,16 @@ for name,url in APPS.items():
             try: obj=json.loads(body.strip())
             except ValueError: continue
             found.extend(candidates(obj))
+        direct=direct_urls(page)
+        # Save all image references for diagnosis; only fetch bounded candidate sets.
+        (out/(name+"-cdn-urls.json")).write_text(json.dumps(direct,indent=2))
+        for u in direct:
+            dims=re.search(r'/(\d{2,5})x(\d{2,5})(?:[a-zA-Z0-9_-]*)\.(?:png|jpe?g|webp|avif)',u,re.I)
+            if dims:
+                w,h=map(int,dims.groups())
+                if w>=640 and 1.6<=w/h<=1.9: found.append((u,w,h))
         valid=[]
-        for u,w,h in sorted(set(found),key=lambda t:t[1]*t[2],reverse=True):
+        for u,w,h in sorted(set(found),key=lambda t:t[1]*t[2],reverse=True)[:25]:
             u=u.replace("{w}",str(w)).replace("{h}",str(h)).replace("{f}","png").replace("{c}","bb")
             host=urlparse(u).hostname or ""
             if urlparse(u).scheme!="https" or not host.endswith(".mzstatic.com"): continue
@@ -52,12 +78,15 @@ for name,url in APPS.items():
                 with Image.open(io.BytesIO(data)) as im:
                     iw,ih=im.size
                     if iw<640 or not 1.6 <= iw/ih <= 1.9: continue
-                    valid.append({"url":u,"width":iw,"height":ih})
+                    # Aspect ratio alone cannot distinguish a banner from a screenshot.
+                    # Export candidates for human review, never as approved production assets.
+                    index=len(valid)+1
+                    valid.append({"url":u,"width":iw,"height":ih,"file":f"{name}-{index}.png"})
                     if "--download" in sys.argv:
-                        im.convert("RGB").save(out/(name+".png"))
-                    break
+                        im.convert("RGB").save(out/f"{name}-{index}.png")
+                    if index>=8: break
             except Exception as e: print(name,"candidate rejected:",e)
-        report[name]={"listing":url,"candidates":valid,"status":"review required" if valid else "no verified landscape artwork"}
+        report[name]={"listing":url,"cdn_reference_count":len(direct),"candidates":valid,"status":"review required" if valid else "no verified landscape artwork"}
     except Exception as e: report[name]={"listing":url,"status":str(e)}
 (out/"report.json").write_text(json.dumps(report,indent=2))
 print(json.dumps(report,indent=2))
