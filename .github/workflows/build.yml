@@ -45,6 +45,8 @@ jobs:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
         if: steps.check.outputs.build == 'true'
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Configure signing
         if: steps.check.outputs.build == 'true'
         run: |
@@ -64,7 +66,6 @@ jobs:
         if: steps.check.outputs.build == 'true'
         run: |
           python -m pip install Pillow
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
           python scripts/generate.py upstream "$GITHUB_RUN_NUMBER"
           mkdir -p dist
           for style in solid soft; do
