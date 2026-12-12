@@ -19,7 +19,7 @@ public class PackActivity extends Activity {
   super.onCreate(state);
   LinearLayout layout=new LinearLayout(this);
   layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(48,32,48,32);
-  TextView title=new TextView(this); title.setText("Minimal TV Icons — PACK_STYLE"); title.setTextSize(28); layout.addView(title);
+  TextView title=new TextView(this); title.setText("Android TV Icons 4K"); title.setTextSize(28); layout.addView(title);
   status=new TextView(this); status.setTextSize(20); status.setText("Installed: "+versionName()+" • PACK_COUNT icons"); layout.addView(status);
   check=new Button(this); check.setText("Check for updates"); layout.addView(check);
   install=new Button(this); install.setText("Download and install update"); install.setEnabled(false); layout.addView(install);
