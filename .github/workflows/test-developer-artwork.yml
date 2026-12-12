@@ -1,0 +1,24 @@
+name: Test developer artwork
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/preview_developer_artwork.py
+      - .github/workflows/test-developer-artwork.yml
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/preview_developer_artwork.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: developer-artwork-preview
+          path: developer-artwork-preview/
+          retention-days: 7
