@@ -1,0 +1,26 @@
+{
+  "netflix": [
+    "com.netflix.ninja/com.netflix.ninja.MainActivity"
+  ],
+  "youtube": [
+    "com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity"
+  ],
+  "plex": [
+    "com.plexapp.android/com.plexapp.plex.activities.SplashActivity"
+  ],
+  "kodi": [
+    "org.xbmc.kodi/org.xbmc.kodi.Splash"
+  ],
+  "stremio": [
+    "com.stremio.one/com.stremio.one.MainActivity"
+  ],
+  "spotify": [
+    "com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity"
+  ],
+  "disneyplus": [
+    "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity"
+  ],
+  "primevideo": [
+    "com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity"
+  ]
+}
