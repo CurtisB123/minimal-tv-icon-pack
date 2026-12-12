@@ -1,0 +1,65 @@
+package PACK_PACKAGE;
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import android.net.Uri;
+import android.widget.*;
+import android.content.pm.PackageManager;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+
+public class PackActivity extends Activity {
+ private TextView status;
+ private Button check, install;
+ private String download;
+ private final String api="https://api.github.com/repos/CurtisB123/minimal-tv-icon-pack/releases/latest";
+ private final String asset="minimal-tv-icons-PACK_STYLE.apk";
+ @Override public void onCreate(Bundle state) {
+  super.onCreate(state);
+  LinearLayout layout=new LinearLayout(this);
+  layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(48,32,48,32);
+  TextView title=new TextView(this); title.setText("Minimal TV Icons — PACK_STYLE"); title.setTextSize(28); layout.addView(title);
+  status=new TextView(this); status.setTextSize(20); status.setText("Installed: "+versionName()+" • PACK_COUNT icons"); layout.addView(status);
+  check=new Button(this); check.setText("Check for updates"); layout.addView(check);
+  install=new Button(this); install.setText("Download and install update"); install.setEnabled(false); layout.addView(install);
+  check.setOnClickListener(v->checkNow());
+  install.setOnClickListener(v->downloadUpdate());
+  setContentView(layout); check.requestFocus(); UpdateJob.schedule(this); checkNow();
+ }
+ private String versionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "unknown";}}
+ static int installed(Context c)throws Exception{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
+ static JSONObject latest()throws Exception{
+  HttpURLConnection conn=(HttpURLConnection)new URL("https://api.github.com/repos/CurtisB123/minimal-tv-icon-pack/releases/latest").openConnection();
+  conn.setConnectTimeout(15000); conn.setReadTimeout(15000); conn.setRequestProperty("Accept","application/vnd.github+json");
+  try{if(conn.getResponseCode()!=200)throw new IOException("No published release or GitHub unavailable");
+   try(InputStream in=conn.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}
+  }finally{conn.disconnect();}
+ }
+ static int releaseVersion(JSONObject r)throws Exception{return Integer.parseInt(r.getString("name").replace("Minimal TV Icons ","").trim());}
+ private void checkNow(){
+  check.setEnabled(false);install.setEnabled(false);status.setText("Checking GitHub…");
+  new Thread(()->{try{
+   JSONObject r=latest();int latest=releaseVersion(r);int current=installed(this);String url=null;
+   JSONArray assets=r.getJSONArray("assets");for(int i=0;i<assets.length();i++){JSONObject item=assets.getJSONObject(i);if(asset.equals(item.getString("name")))url=item.getString("browser_download_url");}
+   final String link=url;
+   runOnUiThread(()->{download=link;status.setText("Installed: "+versionName()+" • PACK_COUNT icons\n"+(latest>current?"Update available: "+latest:"Up to date"));install.setEnabled(latest>current&&link!=null);check.setEnabled(true);});
+  }catch(Exception e){runOnUiThread(()->{status.setText("Installed: "+versionName()+"\n"+e.getMessage());check.setEnabled(true);});}}).start();
+ }
+ private void downloadUpdate(){
+  if(download==null||!download.startsWith("https://github.com/CurtisB123/minimal-tv-icon-pack/releases/download/"))return;
+  if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+   startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));status.setText("Allow installs from this app, then select Download again.");return;
+  }
+  install.setEnabled(false);status.setText("Downloading update…");
+  new Thread(()->{File target=new File(getCacheDir(),"update.apk");try{
+   HttpURLConnection conn=(HttpURLConnection)new URL(download).openConnection();conn.setConnectTimeout(15000);conn.setReadTimeout(30000);
+   try{if(conn.getResponseCode()!=200)throw new IOException("Download failed");
+    try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(target)){byte[] b=new byte[8192];int n;long size=0;while((n=in.read(b))!=-1){size+=n;if(size>100*1024*1024)throw new IOException("APK too large");out.write(b,0,n);}}
+   }finally{conn.disconnect();}
+   android.content.pm.PackageInfo p=getPackageManager().getPackageArchiveInfo(target.getPath(),0);
+   if(p==null||!getPackageName().equals(p.packageName)||p.versionCode<=installed(this))throw new IOException("Invalid update package");
+   runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.parse("content://"+getPackageName()+".updates/update.apk"),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);status.setText("Confirm installation in Android.");}catch(Exception e){status.setText(e.toString());}install.setEnabled(true);});
+  }catch(Exception e){target.delete();runOnUiThread(()->{status.setText(e.toString());install.setEnabled(true);});}}).start();
+ }
+}
