@@ -14,6 +14,9 @@ for style in ("solid","soft"):
     filters=E.Element("resources"); catalog=E.Element("resources")
     files=sorted(p for p in (up/"icons"/style/"3840x2160").iterdir() if p.suffix.lower() in (".png",".webp",".jpg",".jpeg"))
     if not files: raise ValueError("No upstream icons")
+    custom=Path("custom-icons")/style
+    overrides={re.sub("[^a-z0-9]","",p.stem.lower()):p for p in custom.glob("*.webp")}
+    files=[p for p in files if re.sub("[^a-z0-9]","",p.stem.lower()) not in overrides]+sorted(overrides.values())
     used=set(); names=[]
     for p in files:
         key=re.sub("[^a-z0-9]","",p.stem.lower())
@@ -37,7 +40,7 @@ for style in ("solid","soft"):
         E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
         shutil.copyfile(target,src/"assets"/filename)
     shutil.copyfile(up/"LICENSE",src/"assets/UPSTREAM-LICENSE.txt")
-    (src/"assets/ATTRIBUTION.txt").write_text("Icons by Mortisshadow/minimal-tv-icons. Compositions MIT; logos belong to respective owners.")
+    (src/"assets/ATTRIBUTION.txt").write_text("Icons by Mortisshadow/minimal-tv-icons. Compositions MIT; additional Solid banners use developer-supplied Google Play listing artwork. Logos belong to respective owners.")
     from PIL import ImageDraw
     brand=Image.new("RGB",(640,360),"#101827")
     d=ImageDraw.Draw(brand)
