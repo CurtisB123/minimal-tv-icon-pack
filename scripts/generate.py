@@ -17,14 +17,19 @@ for style in ("solid","soft"):
     used=set(); names=[]
     for p in files:
         key=re.sub("[^a-z0-9]","",p.stem.lower())
-        name="icon_"+key+"_"+hashlib.sha256(p.name.encode()).hexdigest()[:8]
+        name="icon_"+re.sub("[^a-z0-9]+","_",p.stem.lower()).strip("_")
+        if name in names: name += "_"+hashlib.sha256(p.name.encode()).hexdigest()[:8]
         names.append(name)
         with Image.open(p) as im: im.convert("RGBA").save(draw/(name+".webp"),lossless=True)
         E.SubElement(catalog,"item",drawable=name)
         for component in mapping.get(key,[]):
-            if component in used: raise ValueError("Duplicate component "+component)
-            used.add(component)
-            E.SubElement(filters,"item",component="ComponentInfo{"+component+"}",drawable=name)
+            package=component.split("/",1)[0]
+            aliases=[package] if "/" not in component else ["ComponentInfo{"+component+"}",component,package]
+            for alias in aliases:
+                if alias in used: continue
+                used.add(alias)
+                E.SubElement(filters,"item",component=alias,drawable=name)
+        if key not in mapping: print("Unmapped icon:",p.name)
     for filename,tree in (("appfilter.xml",filters),("drawable.xml",catalog)):
         target=src/"res/xml"/filename
         E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
@@ -70,7 +75,7 @@ public class PackActivity extends android.app.Activity {{
  @Override public void onCreate(android.os.Bundle state) {{
  super.onCreate(state);
  android.widget.TextView text=new android.widget.TextView(this);
- text.setText("Select {label} in Projectivy settings.");
+ text.setText("Select {label} in Monet or Projectivy settings.");
  setContentView(text);
  }}
 }}""")
