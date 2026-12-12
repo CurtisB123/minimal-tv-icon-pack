@@ -1,0 +1,77 @@
+import json,re,sys,shutil,hashlib
+from pathlib import Path
+import xml.etree.ElementTree as E
+from PIL import Image
+up=Path(sys.argv[1]); version=int(sys.argv[2])
+mapping=json.loads(Path("mappings.json").read_text())
+for style in ("solid","soft"):
+    project=Path("generated")/style
+    src=project/"app/src/main"
+    draw=src/"res/drawable-nodpi"
+    draw.mkdir(parents=True,exist_ok=True)
+    (src/"res/xml").mkdir(parents=True,exist_ok=True)
+    (src/"assets").mkdir(parents=True,exist_ok=True)
+    filters=E.Element("resources"); catalog=E.Element("resources")
+    files=sorted(p for p in (up/"icons"/style/"1280x720").iterdir() if p.suffix.lower() in (".png",".webp",".jpg",".jpeg"))
+    if not files: raise ValueError("No upstream icons")
+    used=set(); names=[]
+    for p in files:
+        key=re.sub("[^a-z0-9]","",p.stem.lower())
+        name="icon_"+key+"_"+hashlib.sha256(p.name.encode()).hexdigest()[:8]
+        names.append(name)
+        with Image.open(p) as im: im.convert("RGBA").save(draw/(name+".webp"),lossless=True)
+        E.SubElement(catalog,"item",drawable=name)
+        for component in mapping.get(key,[]):
+            if component in used: raise ValueError("Duplicate component "+component)
+            used.add(component)
+            E.SubElement(filters,"item",component="ComponentInfo{"+component+"}",drawable=name)
+    for filename,tree in (("appfilter.xml",filters),("drawable.xml",catalog)):
+        target=src/"res/xml"/filename
+        E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
+        shutil.copyfile(target,src/"assets"/filename)
+    shutil.copyfile(up/"LICENSE",src/"assets/UPSTREAM-LICENSE.txt")
+    (src/"assets/ATTRIBUTION.txt").write_text("Icons by Mortisshadow/minimal-tv-icons. Compositions MIT; logos belong to respective owners.")
+    pkg="com.curtisb123.minimaltvicons."+style
+    label="Minimal TV Icons "+style.title()
+    (project/"settings.gradle").write_text("pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\nrootProject.name='MinimalTVIcons'\ninclude ':app'\n")
+    (project/"app/build.gradle").write_text(f"""plugins {{ id 'com.android.application' version '8.7.3' }}
+android {{
+ namespace '{pkg}'
+ compileSdk 35
+ defaultConfig {{
+  applicationId '{pkg}'
+  minSdk 21
+  targetSdk 35
+  versionCode {version}
+  versionName '1.0.{version}'
+ }}
+ signingConfigs {{
+  release {{
+   storeFile file(System.getenv('KEYSTORE_PATH'))
+   storePassword System.getenv('KEYSTORE_PASSWORD')
+   keyAlias System.getenv('KEY_ALIAS')
+   keyPassword System.getenv('KEY_PASSWORD')
+  }}
+ }}
+ buildTypes {{ release {{ signingConfig signingConfigs.release }} }}
+}}
+""")
+    (src/"AndroidManifest.xml").write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+<application android:label="{label}" android:icon="@drawable/{names[0]}" android:allowBackup="false">
+<activity android:name=".PackActivity" android:exported="true">
+<intent-filter><action android:name="com.spocky.projengmenu.icons.ACTION_PICK_ICON"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+<intent-filter><action android:name="org.adw.launcher.THEMES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+</activity></application></manifest>""")
+    java=src/"java"/Path(*pkg.split("."))
+    java.mkdir(parents=True,exist_ok=True)
+    (java/"PackActivity.java").write_text(f"""package {pkg};
+public class PackActivity extends android.app.Activity {{
+ @Override public void onCreate(android.os.Bundle state) {{
+ super.onCreate(state);
+ android.widget.TextView text=new android.widget.TextView(this);
+ text.setText("Select {label} in Projectivy settings.");
+ setContentView(text);
+ }}
+}}""")
+    print(style,len(files),"icons,",len(used),"mapped activities")
