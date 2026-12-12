@@ -24,7 +24,7 @@ jobs:
       - name: Retrieve upstream assets
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/Mortisshadow/minimal-tv-icons.git upstream
-          git -C upstream sparse-checkout set icons/solid/1280x720 icons/soft/1280x720
+          git -C upstream sparse-checkout set icons/solid/3840x2160 icons/soft/3840x2160
           echo "TAG=icons-$(git -C upstream rev-parse --short=12 HEAD)-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
       - name: Check release
         id: check
