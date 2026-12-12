@@ -12,7 +12,7 @@ for style in ("solid","soft"):
     (src/"res/xml").mkdir(parents=True,exist_ok=True)
     (src/"assets").mkdir(parents=True,exist_ok=True)
     filters=E.Element("resources"); catalog=E.Element("resources")
-    files=sorted(p for p in (up/"icons"/style/"1280x720").iterdir() if p.suffix.lower() in (".png",".webp",".jpg",".jpeg"))
+    files=sorted(p for p in (up/"icons"/style/"3840x2160").iterdir() if p.suffix.lower() in (".png",".webp",".jpg",".jpeg"))
     if not files: raise ValueError("No upstream icons")
     used=set(); names=[]
     for p in files:
@@ -20,7 +20,9 @@ for style in ("solid","soft"):
         name="icon_"+re.sub("[^a-z0-9]+","_",p.stem.lower()).strip("_")
         if name in names: name += "_"+hashlib.sha256(p.name.encode()).hexdigest()[:8]
         names.append(name)
-        with Image.open(p) as im: im.convert("RGBA").save(draw/(name+".webp"),lossless=True)
+        with Image.open(p) as im:
+            if im.size != (3840,2160): raise ValueError(f"Unexpected 4K dimensions: {p}: {im.size}")
+            im.convert("RGBA").save(draw/(name+".webp"),lossless=True,method=4)
         E.SubElement(catalog,"item",drawable=name)
         for component in mapping.get(key,[]):
             package=component.split("/",1)[0]
