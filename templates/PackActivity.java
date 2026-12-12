@@ -13,6 +13,9 @@ public class PackActivity extends Activity {
  private TextView status;
  private Button check, install;
  private String download;
+ private Button scan, export;
+ private TextView bannerStatus;
+ private File bannerZip;
  private final String api="https://api.github.com/repos/CurtisB123/minimal-tv-icon-pack/releases/latest";
  private final String asset="minimal-tv-icons-PACK_STYLE.apk";
  @Override public void onCreate(Bundle state) {
@@ -25,10 +28,40 @@ public class PackActivity extends Activity {
   install=new Button(this); install.setText("Download and install update"); install.setEnabled(false); layout.addView(install);
   check.setOnClickListener(v->checkNow());
   install.setOnClickListener(v->downloadUpdate());
-  setContentView(layout); check.requestFocus();
+  bannerStatus=new TextView(this);bannerStatus.setText("Extract original installed app banners at 4K");layout.addView(bannerStatus);
+  scan=new Button(this);scan.setText("Scan installed TV apps");layout.addView(scan);
+  export=new Button(this);export.setText("Export original 4K banners (ZIP)");export.setEnabled(false);layout.addView(export);
+  scan.setOnClickListener(v->scanBanners());
+  export.setOnClickListener(v->{try{
+   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"native-tv-banners.zip");
+   startActivityForResult(i,91);
+  }catch(ActivityNotFoundException e){try{
+   Intent i=new Intent(Intent.ACTION_SEND).setType("application/zip");
+   Uri uri=Uri.parse("content://"+getPackageName()+".updates/native-tv-banners.zip");
+   i.putExtra(Intent.EXTRA_STREAM,uri);i.setClipData(ClipData.newRawUri("4K banners",uri));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"Export original banners"));
+  }catch(ActivityNotFoundException ex){bannerStatus.setText("No document picker or sharing app installed.");}}});
+  ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll); check.requestFocus();
   try { UpdateJob.schedule(this); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Background scheduling unavailable",e); }
   checkNow();
   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED) { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},72); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Notification permission unavailable",e); } }
+ }
+ private void scanBanners(){
+  scan.setEnabled(false);export.setEnabled(false);
+  new Thread(()->{try{
+   bannerZip=new NativeBanners(this).scan(s->runOnUiThread(()->bannerStatus.setText(s)));
+   runOnUiThread(()->{scan.setEnabled(true);export.setEnabled(true);});
+  }catch(Exception e){runOnUiThread(()->{bannerStatus.setText(e.toString());scan.setEnabled(true);});}}).start();
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request!=91||result!=RESULT_OK||data==null||data.getData()==null||bannerZip==null)return;
+  Uri uri=data.getData();scan.setEnabled(false);export.setEnabled(false);
+  new Thread(()->{try(InputStream in=new FileInputStream(bannerZip);OutputStream out=getContentResolver().openOutputStream(uri)){
+   if(out==null)throw new IOException("Cannot open export destination");
+   byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+   runOnUiThread(()->bannerStatus.setText("Original 4K banners exported."));
+  }catch(Exception e){runOnUiThread(()->bannerStatus.setText(e.toString()));}
+  finally{runOnUiThread(()->{scan.setEnabled(true);export.setEnabled(true);});}}).start();
  }
  private String versionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "unknown";}}
  static int installed(Context c)throws Exception{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode;}
