@@ -26,7 +26,7 @@ public class PackActivity extends Activity {
   LinearLayout layout=new LinearLayout(this);
   layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(48,32,48,32);
   TextView title=new TextView(this); title.setText("Android TV Icons 4K"); title.setTextSize(28); layout.addView(title);
-  status=new TextView(this); status.setTextSize(20); status.setText("Installed: "+versionName()+" • PACK_COUNT icons"); layout.addView(status);
+  status=new TextView(this); status.setTextSize(20); status.setText("Installed: "+versionName()+" • Native banner scanner"); layout.addView(status);
   check=new Button(this); check.setText("Check for updates"); layout.addView(check);
   install=new Button(this); install.setText("Download and install update"); install.setEnabled(false); layout.addView(install);
   check.setOnClickListener(v->checkNow());
@@ -43,6 +43,7 @@ public class PackActivity extends Activity {
    Uri uri=Uri.parse("content://"+getPackageName()+".updates/native-tv-banners.zip");
    i.putExtra(Intent.EXTRA_STREAM,uri);i.setClipData(ClipData.newRawUri("4K banners",uri));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"Export original banners"));
   }catch(ActivityNotFoundException ex){bannerStatus.setText("No document picker or sharing app installed.");}}});
+  Button browse=new Button(this);browse.setText("Browse original 4K banners");layout.addView(browse);browse.setOnClickListener(v->startActivity(new Intent(this,BannerPicker.class)));
   networkStatus=new TextView(this);layout.addView(networkStatus);
   Button network=new Button(this);network.setText("Download ZIP over local network");layout.addView(network);
   network.setOnClickListener(v->startNetworkExport());
@@ -137,7 +138,7 @@ public class PackActivity extends Activity {
    JSONObject r=latest();int latest=releaseVersion(r);int current=installed(this);String url=null;
    JSONArray assets=r.getJSONArray("assets");for(int i=0;i<assets.length();i++){JSONObject item=assets.getJSONObject(i);if(asset.equals(item.getString("name")))url=item.getString("browser_download_url");}
    final String link=url;
-   runOnUiThread(()->{download=link;status.setText("Installed: "+versionName()+" • PACK_COUNT icons\n"+(latest>current?"Update available: "+latest:"Up to date"));install.setEnabled(latest>current&&link!=null);check.setEnabled(true);});
+   runOnUiThread(()->{download=link;status.setText("Installed: "+versionName()+" • Native banner scanner\n"+(latest>current?"Update available: "+latest:"Up to date"));install.setEnabled(latest>current&&link!=null);check.setEnabled(true);});
   }catch(Exception e){runOnUiThread(()->{status.setText("Installed: "+versionName()+"\n"+e.getMessage());check.setEnabled(true);});}}).start();
  }
  private void downloadUpdate(){
