@@ -3,7 +3,9 @@
     "com.netflix.ninja/com.netflix.ninja.MainActivity"
   ],
   "youtube": [
-    "com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity"
+    "com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity",
+    "io.gh.reisxd.tizentube.cobalt",
+    "io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity"
   ],
   "plex": [
     "com.plexapp.android/com.plexapp.plex.activities.SplashActivity"
@@ -29,14 +31,6 @@
     "com.myiptvonline.implayer",
     "com.myiptvonline.implayer/com.myiptvonline.implayer.a",
     "com.myiptvonline.implayer/.a"
-  ],
-  "tizentube": [
-    "io.gh.reisxd.tizentube.cobalt",
-    "io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity"
-  ],
-  "tizentubecobalt": [
-    "io.gh.reisxd.tizentube.cobalt",
-    "io.gh.reisxd.tizentube.cobalt/dev.cobalt.app.MainActivity"
   ],
   "chrome": [
     "com.android.chrome"
