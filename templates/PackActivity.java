@@ -33,16 +33,9 @@ public class PackActivity extends Activity {
   install.setOnClickListener(v->downloadUpdate());
   bannerStatus=new TextView(this);bannerStatus.setText("Extract original installed app banners at 4K");layout.addView(bannerStatus);
   scan=new Button(this);scan.setText("Scan installed TV apps");layout.addView(scan);
-  export=new Button(this);export.setText("Export original 4K banners (ZIP)");export.setEnabled(false);layout.addView(export);
+  export=new Button(this);export.setText("Save ZIP to Downloads");export.setEnabled(false);layout.addView(export);
   scan.setOnClickListener(v->scanBanners());
-  export.setOnClickListener(v->{try{
-   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"native-tv-banners.zip");
-   startActivityForResult(i,91);
-  }catch(ActivityNotFoundException e){try{
-   Intent i=new Intent(Intent.ACTION_SEND).setType("application/zip");
-   Uri uri=Uri.parse("content://"+getPackageName()+".updates/native-tv-banners.zip");
-   i.putExtra(Intent.EXTRA_STREAM,uri);i.setClipData(ClipData.newRawUri("4K banners",uri));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"Export original banners"));
-  }catch(ActivityNotFoundException ex){bannerStatus.setText("No document picker or sharing app installed.");}}});
+  export.setOnClickListener(v->saveToDownloads());
   Button browse=new Button(this);browse.setText("Browse original 4K banners");layout.addView(browse);browse.setOnClickListener(v->startActivity(new Intent(this,BannerPicker.class)));
   networkStatus=new TextView(this);layout.addView(networkStatus);
   Button network=new Button(this);network.setText("Download ZIP over local network");layout.addView(network);
@@ -53,6 +46,63 @@ public class PackActivity extends Activity {
   try { UpdateJob.schedule(this); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Background scheduling unavailable",e); }
   checkNow();
   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED) { try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},72); } catch (RuntimeException e) { android.util.Log.w("MinimalTVIcons","Notification permission unavailable",e); } }
+ }
+ private void saveToDownloads(){
+  if(bannerZip==null||!bannerZip.isFile()){bannerStatus.setText("Scan installed TV apps first.");return;}
+  if(Build.VERSION.SDK_INT<29&&Build.VERSION.SDK_INT>=23&&checkSelfPermission("android.permission.WRITE_EXTERNAL_STORAGE")!=PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"},93);return;
+  }
+  scan.setEnabled(false);export.setEnabled(false);
+  new Thread(()->{
+   Uri destination=null;
+   File partial=null;
+   boolean saved=false;
+   try{
+    if(Build.VERSION.SDK_INT>=29){
+     ContentValues values=new ContentValues();
+     values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"native-tv-banners.zip");
+     values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/zip");
+     values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/");
+     values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
+     destination=getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+     if(destination==null)throw new IOException("Could not create Downloads entry");
+     try(InputStream in=new FileInputStream(bannerZip);OutputStream out=getContentResolver().openOutputStream(destination)){
+      if(out==null)throw new IOException("Could not open Downloads entry");
+      copyZip(in,out);
+     }
+     ContentValues ready=new ContentValues();ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);
+     if(getContentResolver().update(destination,ready,null,null)!=1)throw new IOException("Could not publish Downloads entry");
+     saved=true;
+     String name="native-tv-banners.zip";
+     try(android.database.Cursor cursor=getContentResolver().query(destination,new String[]{android.provider.MediaStore.MediaColumns.DISPLAY_NAME},null,null,null)){
+      if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);
+     }catch(Exception ignored){}
+     final String display=name;
+     runOnUiThread(()->bannerStatus.setText("Saved: Download/"+display));
+    }else{
+     File dir=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+     if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Cannot create Downloads folder");
+     File target=new File(dir,"native-tv-banners.zip");
+     for(int n=1;target.exists();n++)target=new File(dir,"native-tv-banners-"+n+".zip");
+     partial=target;
+     try(InputStream in=new FileInputStream(bannerZip);OutputStream out=new FileOutputStream(target)){copyZip(in,out);}
+     saved=true;
+     final String path=target.getAbsolutePath();
+     runOnUiThread(()->bannerStatus.setText("Saved: "+path));
+    }
+   }catch(Exception e){
+    if(!saved&&destination!=null)try{getContentResolver().delete(destination,null,null);}catch(Exception ignored){}
+    if(!saved&&partial!=null)partial.delete();
+    runOnUiThread(()->bannerStatus.setText("Save failed: "+e.getMessage()));
+   }finally{runOnUiThread(()->{scan.setEnabled(true);export.setEnabled(true);});}
+  }).start();
+ }
+ private static void copyZip(InputStream in,OutputStream out)throws IOException{
+  byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+ }
+ @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(request,permissions,results);
+  if(request==93){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)saveToDownloads();else bannerStatus.setText("Storage permission required to save ZIP on this Android version.");}
  }
  private synchronized void stopNetworkExport(){
   try{if(exportServer!=null)exportServer.close();}catch(IOException ignored){}
