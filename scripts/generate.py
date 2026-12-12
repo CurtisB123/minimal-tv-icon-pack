@@ -1,9 +1,43 @@
-import json,re,sys,shutil,hashlib
+import json,re,sys,shutil,hashlib,zipfile,io
 from pathlib import Path
 import xml.etree.ElementTree as E
 from PIL import Image
 up=Path(sys.argv[1]); version=int(sys.argv[2])
 mapping=json.loads(Path("mappings.json").read_text())
+# Import the device export without changing the original banner composition.
+archive=Path("native-tv-banners.zip")
+friendly={
+"com.android.tv.settings":"settings","com.android.vending":"google_play_store",
+"com.neilturner.aerialviews":"aerial_views","com.overdevs.at4k":"at4k",
+"com.rfmarcos.sofadrop":"sofadrop","com.ubnt.unifi.protect":"unifi_protect",
+"io.gh.reisxd.tizentube.cobalt":"tizentube","tv.projectivy.plugin.wallpaperprovider.overflight":"overflight",
+"com.alphainventor.filemanager":"file_manager","com.github.razenfr.xtratv":"xtraplus",
+"com.klevico.monet":"monet","com.myiptvonline.implayer":"implayer",
+"com.nuvio.tv.test":"nuvio_arc","com.windscribe.vpn":"windscribe","com.wolf.arlscr":"screensaver_manager"}
+if archive.is_file():
+    dest=Path("custom-icons/solid");dest.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(archive) as z:
+        exported=json.loads(z.read("mappings.json"))
+        if not exported: raise ValueError("Empty native mapping")
+        packages={alias.split("/")[0] for aliases in exported.values() for alias in aliases}
+        mapping={k:[a for a in v if a.split("/")[0] not in packages] for k,v in mapping.items()}
+        for key,aliases in exported.items():
+            if not re.fullmatch("[a-z0-9_]+",key) or not aliases: raise ValueError("Invalid export key")
+            pkg=aliases[0].split("/")[0]
+            name=friendly.get(pkg,key)
+            if (dest/(name+".webp")).exists(): name=key
+            info=z.getinfo("banners/"+key+".png")
+            if info.file_size>50_000_000: raise ValueError("Oversized banner")
+            with Image.open(io.BytesIO(z.read(info))) as im:
+                if im.size!=(3840,2160): raise ValueError("Invalid native banner dimensions")
+                im.convert("RGBA").save(dest/(name+".webp"),lossless=True,method=4)
+            expanded=list(aliases)
+            for alias in aliases:
+                if "/" in alias:
+                    p,activity=alias.split("/",1)
+                    if activity.startswith(p+"."): expanded.append(p+"/."+activity[len(p)+1:])
+            mapping[re.sub("[^a-z0-9]","",name)]=list(dict.fromkeys(expanded))
+    print("Imported",len(exported),"native 4K banners")
 for style in ("solid",):
     project=Path("generated")/style
     src=project/"app/src/main"
@@ -37,7 +71,7 @@ for style in ("solid",):
         target=src/"res/xml"/filename
         E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
         shutil.copyfile(target,src/"assets"/filename)
-    (src/"assets/ATTRIBUTION.txt").write_text("Android application artwork from developer-supplied listings. Logos belong to their respective owners. Unofficial icon pack.")
+    (src/"assets/ATTRIBUTION.txt").write_text("Original Android TV banners extracted from installed apps. Logos belong to their respective owners. Unofficial icon pack.")
     from PIL import ImageDraw
     brand=Image.new("RGB",(640,360),"#101827")
     d=ImageDraw.Draw(brand)
