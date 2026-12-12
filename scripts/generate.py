@@ -4,7 +4,7 @@ import xml.etree.ElementTree as E
 from PIL import Image
 up=Path(sys.argv[1]); version=int(sys.argv[2])
 mapping=json.loads(Path("mappings.json").read_text())
-for style in ("solid","soft"):
+for style in ("solid",):
     project=Path("generated")/style
     src=project/"app/src/main"
     draw=src/"res/drawable-nodpi"
@@ -12,11 +12,9 @@ for style in ("solid","soft"):
     (src/"res/xml").mkdir(parents=True,exist_ok=True)
     (src/"assets").mkdir(parents=True,exist_ok=True)
     filters=E.Element("resources"); catalog=E.Element("resources")
-    files=sorted(p for p in (up/"icons"/style/"3840x2160").iterdir() if p.suffix.lower() in (".png",".webp",".jpg",".jpeg"))
-    if not files: raise ValueError("No upstream icons")
     custom=Path("custom-icons")/style
-    overrides={re.sub("[^a-z0-9]","",p.stem.lower()):p for p in custom.glob("*.webp")}
-    files=[p for p in files if re.sub("[^a-z0-9]","",p.stem.lower()) not in overrides]+sorted(overrides.values())
+    files=sorted(custom.glob("*.webp"))
+    if not files: raise ValueError("No Android artwork")
     used=set(); names=[]
     for p in files:
         key=re.sub("[^a-z0-9]","",p.stem.lower())
@@ -39,8 +37,7 @@ for style in ("solid","soft"):
         target=src/"res/xml"/filename
         E.ElementTree(tree).write(target,encoding="utf-8",xml_declaration=True)
         shutil.copyfile(target,src/"assets"/filename)
-    shutil.copyfile(up/"LICENSE",src/"assets/UPSTREAM-LICENSE.txt")
-    (src/"assets/ATTRIBUTION.txt").write_text("Icons by Mortisshadow/minimal-tv-icons. Compositions MIT; additional Solid banners use developer-supplied Google Play listing artwork. Logos belong to respective owners.")
+    (src/"assets/ATTRIBUTION.txt").write_text("Android application artwork from developer-supplied listings. Logos belong to their respective owners. Unofficial icon pack.")
     from PIL import ImageDraw
     brand=Image.new("RGB",(640,360),"#101827")
     d=ImageDraw.Draw(brand)
@@ -48,7 +45,7 @@ for style in ("solid","soft"):
         d.rounded_rectangle((x,y,x+95,y+80),radius=14,fill="#77B9EF")
     brand.save(draw/"pack_brand.png")
     pkg="com.curtisb123.minimaltvicons."+style
-    label="Minimal TV Icons "+style.title()
+    label="Android TV Icons 4K"
     (project/"settings.gradle").write_text("pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\nrootProject.name='MinimalTVIcons'\ninclude ':app'\n")
     (project/"app/build.gradle").write_text(f"""plugins {{ id 'com.android.application' version '8.7.3' }}
 android {{
