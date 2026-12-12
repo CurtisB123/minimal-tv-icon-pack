@@ -1,0 +1,75 @@
+name: Test Unfolded artwork quality
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-unfolded.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow requests
+      - name: Compare original and preview artwork
+        env:
+          UNFOLDED_API_KEY: ${{ secrets.UNFOLDED_API_KEY }}
+        run: |
+          python - <<'PY'
+          import io,json,os,re
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import requests
+          from PIL import Image
+          key=os.environ.get('UNFOLDED_API_KEY')
+          if not key: raise SystemExit('UNFOLDED_API_KEY missing')
+          out=Path('unfolded-quality-test');out.mkdir()
+          targets=['unifiprotect','implayer','windscribe','netflix','youtube']
+          norm=lambda s: re.sub('[^a-z0-9]','',s.lower())
+          report=[]
+          base='https://api.unfolded.tools/v1'
+          headers={'Authorization':'Bearer '+key,'X-API-Key':key}
+          def walk(x):
+              if isinstance(x,dict):
+                  if 'download_url' in x or 'url' in x: yield x
+                  for v in x.values(): yield from walk(v)
+              elif isinstance(x,list):
+                  for v in x: yield from walk(v)
+          for target in targets:
+              found=False
+              for endpoint in ('icons/search','icons','tv-app-icons','search'):
+                  r=requests.get(base+'/'+endpoint,params={'q':target,'search':target},headers=headers,timeout=20)
+                  report.append({'target':target,'endpoint':endpoint,'http_status':r.status_code})
+                  if r.status_code!=200: continue
+                  try: data=r.json()
+                  except ValueError: continue
+                  for item in walk(data):
+                      name=str(item.get('name') or item.get('title') or item.get('slug') or '')
+                      if target not in norm(name): continue
+                      for field in ('url','download_url'):
+                          u=item.get(field)
+                          if not isinstance(u,str) or not u.startswith('https://'): continue
+                          try:
+                              h=headers if urlparse(u).hostname=='api.unfolded.tools' else {}
+                              response=requests.get(u,headers=h,timeout=20)
+                              response.raise_for_status()
+                              with Image.open(io.BytesIO(response.content)) as im:
+                                  report.append({'target':target,'name':name,'variant':field,'format':im.format,'dimensions':im.size,'visible_bounds':im.convert('RGBA').getchannel('A').getbbox(),'bytes':len(response.content)})
+                                  im.save(out/(target+'-'+field+'.png'))
+                              found=True
+                          except Exception as e: report.append({'target':target,'variant':field,'error':type(e).__name__})
+                      if found: break
+                  if found: break
+              if not found: report.append({'target':target,'status':'No matching downloadable artwork found'})
+          (out/'report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unfolded-quality-test
+          path: unfolded-quality-test/
