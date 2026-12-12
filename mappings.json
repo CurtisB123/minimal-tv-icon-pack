@@ -12,7 +12,9 @@
     "org.xbmc.kodi/org.xbmc.kodi.Splash"
   ],
   "stremio": [
-    "com.stremio.one/com.stremio.one.MainActivity"
+    "com.stremio.one/com.stremio.one.MainActivity",
+    "com.stremio.one",
+    "com.stremio.two"
   ],
   "spotify": [
     "com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity"
@@ -22,5 +24,129 @@
   ],
   "primevideo": [
     "com.amazon.amazonvideo.livingroom/com.amazon.ignition.IgnitionActivity"
+  ],
+  "implayer": [
+    "com.myiptvonline.implayer"
+  ],
+  "tizentube": [
+    "io.gh.reisxd.tizentube.cobalt"
+  ],
+  "tizentubecobalt": [
+    "io.gh.reisxd.tizentube.cobalt"
+  ],
+  "chrome": [
+    "com.android.chrome"
+  ],
+  "smarttube": [
+    "com.teamsmart.videomanager.tv",
+    "com.liskovsoft.smarttubetv.beta"
+  ],
+  "smarttubenext": [
+    "com.teamsmart.videomanager.tv",
+    "com.liskovsoft.smarttubetv.beta"
+  ],
+  "youtubekids": [
+    "com.google.android.youtube.tvkids"
+  ],
+  "youtubemusic": [
+    "com.google.android.apps.youtube.music",
+    "com.google.android.youtube.tvmusic"
+  ],
+  "jellyfin": [
+    "org.jellyfin.androidtv"
+  ],
+  "emby": [
+    "tv.emby.embyatv"
+  ],
+  "vlc": [
+    "org.videolan.vlc"
+  ],
+  "tivimate": [
+    "ar.tvplayer.tv"
+  ],
+  "bbciplayer": [
+    "bbc.iplayer.android",
+    "uk.co.bbc.iplayer"
+  ],
+  "itvx": [
+    "air.ITVMobilePlayer",
+    "uk.co.itv.itvhub"
+  ],
+  "channel4": [
+    "com.channel4.ondemand"
+  ],
+  "my5": [
+    "com.mobileiq.demand5"
+  ],
+  "disney": [
+    "com.disney.disneyplus"
+  ],
+  "amazonprimevideo": [
+    "com.amazon.amazonvideo.livingroom"
+  ],
+  "hulu": [
+    "com.hulu.livingroomplus"
+  ],
+  "max": [
+    "com.wbd.stream"
+  ],
+  "hbomax": [
+    "com.hbo.hbonow",
+    "com.wbd.stream"
+  ],
+  "appletv": [
+    "com.apple.atve.androidtv.appletv"
+  ],
+  "paramountplus": [
+    "com.cbs.ott",
+    "com.cbs.app"
+  ],
+  "peacock": [
+    "com.peacocktv.peacockandroid"
+  ],
+  "crunchyroll": [
+    "com.crunchyroll.crunchyroid"
+  ],
+  "twitch": [
+    "tv.twitch.android.app"
+  ],
+  "viki": [
+    "com.viki.android"
+  ],
+  "dazn": [
+    "com.dazn"
+  ],
+  "discoveryplus": [
+    "com.discovery.discoveryplus.android.tv"
+  ],
+  "plutotv": [
+    "tv.pluto.android"
+  ],
+  "rakutentv": [
+    "tv.wuaki"
+  ],
+  "nordvpn": [
+    "com.nordvpn.android"
+  ],
+  "surfshark": [
+    "com.surfshark.vpnclient.android"
+  ],
+  "expressvpn": [
+    "com.expressvpn.vpn"
+  ],
+  "protonvpn": [
+    "ch.protonvpn.android"
+  ],
+  "wireguard": [
+    "com.wireguard.android"
+  ],
+  "tailscale": [
+    "com.tailscale.ipn"
+  ],
+  "monet": [
+    "com.klevico.monet"
+  ],
+  "projectivy": [
+    "com.spocky.projengmenu"
   ]
 }
